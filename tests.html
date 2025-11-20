@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>الاختبارات - MedBuild3D</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --secondary: #34a853;
+            --accent: #4285f4;
+            --medical-blue: #1e88e5;
+            --medical-green: #43a047;
+            --medical-teal: #00acc1;
+            --dark: #2c387e;
+            --light: #f8fdff;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            --radius: 20px;
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+        }
+        
+        html {
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            height: 100vh;
+            height: -webkit-fill-available;
+            background: white;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--medical-teal), #006064);
+            padding: 20px 20px;
+            padding-top: calc(20px + var(--safe-top));
+            position: relative;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        
+        .back-btn {
+            position: absolute;
+            top: calc(20px + var(--safe-top));
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            font-size: 1.2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .back-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0.95);
+        }
+        
+        .title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 6px;
+        }
+        
+        .subtitle {
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .content {
+            padding: 20px;
+            background: var(--light);
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: calc(20px + var(--safe-bottom));
+        }
+        
+        .start-screen {
+            text-align: center;
+            padding: 30px 0;
+        }
+        
+        .start-screen h2 {
+            color: var(--dark);
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        
+        .start-screen p {
+            color: #64748b;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, var(--medical-teal), #006064);
+            color: white;
+            border: none;
+            padding: 16px 35px;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 25px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            user-select: none;
+        }
+        
+        .start-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .quiz-container {
+            display: none;
+        }
+        
+        .question-counter {
+            font-size: 0.95rem;
+            color: var(--dark);
+            margin-bottom: 18px;
+            text-align: center;
+            font-weight: 600;
+            background: #e3f2fd;
+            padding: 10px 15px;
+            border-radius: 12px;
+        }
+        
+        .question {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 22px;
+            line-height: 1.5;
+            text-align: center;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        
+        .option {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 14px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            user-select: none;
+        }
+        
+        .option:active {
+            background: #e9ecef;
+            border-color: var(--medical-teal);
+            transform: scale(0.98);
+        }
+        
+        .option.selected {
+            background: #e3f2fd;
+            border-color: var(--medical-blue);
+        }
+        
+        .option.correct {
+            background: #e8f5e9;
+            border-color: var(--medical-green);
+        }
+        
+        .option.incorrect {
+            background: #ffebee;
+            border-color: #f44336;
+        }
+        
+        .lifelines {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        
+        .lifeline {
+            background: var(--medical-blue);
+            color: white;
+            border: none;
+            padding: 12px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            justify-content: center;
+            user-select: none;
+        }
+        
+        .lifeline:disabled {
+            background: #b0bec5;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .lifeline:active:not(:disabled) {
+            background: #1565c0;
+            transform: scale(0.95);
+        }
+        
+        .next-btn {
+            background: linear-gradient(135deg, var(--medical-teal), #006064);
+            color: white;
+            border: none;
+            padding: 16px 25px;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 15px;
+            user-select: none;
+        }
+        
+        .next-btn:active {
+            background: linear-gradient(135deg, #0097a7, #004d40);
+            transform: scale(0.98);
+        }
+        
+        .next-btn:disabled {
+            background: #b0bec5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results {
+            display: none;
+            text-align: center;
+            padding: 30px 0;
+        }
+        
+        .score {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--medical-teal);
+            margin: 25px 0;
+        }
+        
+        .result-message {
+            font-size: 1.1rem;
+            color: var(--dark);
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, var(--medical-teal), #006064);
+            color: white;
+            border: none;
+            padding: 16px 35px;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            user-select: none;
+        }
+        
+        .restart-btn:active {
+            background: linear-gradient(135deg, #0097a7, #004d40);
+            transform: scale(0.95);
+        }
+        
+        .footer {
+            background: linear-gradient(135deg, #2c387e, #1a237e);
+            padding: 15px 20px;
+            text-align: center;
+            color: white;
+            font-weight: 500;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            padding-bottom: calc(15px + var(--safe-bottom));
+        }
+        
+        .copyright {
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        
+        .year {
+            font-weight: 400;
+            opacity: 0.9;
+        }
+        
+        @media (max-width: 380px) {
+            .header {
+                padding: 18px 15px;
+                padding-top: calc(18px + var(--safe-top));
+            }
+            
+            .title {
+                font-size: 1.6rem;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            .lifeline {
+                padding: 10px 12px;
+                font-size: 0.8rem;
+            }
+            
+            .question {
+                font-size: 1.1rem;
+            }
+            
+            .option {
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+            <h1 class="title">الاختبارات</h1>
+            <p class="subtitle">Water Bath - أسئلة وتقييم</p>
+        </header>
+        
+        <main class="content">
+            <div class="start-screen" id="start-screen">
+                <h2>اختبار الحمام المائي</h2>
+                <p>سيتم اختبار معرفتك بجهاز الحمام المائي من خلال 15 سؤالاً</p>
+                <p>لديك 4 مساعدات متاحة:</p>
+                <ul style="text-align: right; margin: 18px 0; list-style: none; padding: 0;">
+                    <li style="margin-bottom: 10px; padding: 8px 12px; background: #f8f9fa; border-radius: 8px;">
+                        <i class="fas fa-phone" style="color: var(--medical-blue); margin-left: 8px;"></i>
+                        اتصال بصديق
+                    </li>
+                    <li style="margin-bottom: 10px; padding: 8px 12px; background: #f8f9fa; border-radius: 8px;">
+                        <i class="fas fa-users" style="color: var(--medical-blue); margin-left: 8px;"></i>
+                        سؤال الجمهور
+                    </li>
+                    <li style="margin-bottom: 10px; padding: 8px 12px; background: #f8f9fa; border-radius: 8px;">
+                        <i class="fas fa-times-circle" style="color: var(--medical-blue); margin-left: 8px;"></i>
+                        حذف إجابتين
+                    </li>
+                    <li style="padding: 8px 12px; background: #f8f9fa; border-radius: 8px;">
+                        <i class="fas fa-sync-alt" style="color: var(--medical-blue); margin-left: 8px;"></i>
+                        تغيير السؤال
+                    </li>
+                </ul>
+                <button class="start-btn" onclick="startQuiz()">بدء الاختبار</button>
+            </div>
+            
+            <div class="quiz-container" id="quiz-container">
+                <div class="question-counter" id="question-counter">السؤال 1 من 15</div>
+                <div class="question" id="question"></div>
+                <div class="options" id="options"></div>
+                
+                <div class="lifelines">
+                    <button class="lifeline" id="call-friend" onclick="useLifeline('callFriend')">
+                        <i class="fas fa-phone"></i> اتصال
+                    </button>
+                    <button class="lifeline" id="ask-audience" onclick="useLifeline('askAudience')">
+                        <i class="fas fa-users"></i> الجمهور
+                    </button>
+                    <button class="lifeline" id="fifty-fifty" onclick="useLifeline('fiftyFifty')">
+                        <i class="fas fa-times-circle"></i> 50/50
+                    </button>
+                    <button class="lifeline" id="change-question" onclick="useLifeline('changeQuestion')">
+                        <i class="fas fa-sync-alt"></i> تغيير
+                    </button>
+                </div>
+                
+                <button class="next-btn" id="next-btn" onclick="nextQuestion()" disabled>التالي</button>
+            </div>
+            
+            <div class="results" id="results">
+                <h2>نتيجة الاختبار</h2>
+                <div class="score" id="score">0/15</div>
+                <div class="result-message" id="result-message"></div>
+                <button class="restart-btn" onclick="restartQuiz()">إعادة الاختبار</button>
+            </div>
+        </main>
+        
+        <footer class="footer">
+            <div class="copyright">جميع الحقوق محفوظة لدى MedBuild3D</div>
+            <div class="year">© 2026</div>
+        </footer>
+    </div>
+
+    <script>
+        // أسئلة الاختبار
+        const questions = [
+            {
+                question: "ما هو الغرض الأساسي من الحمّام المائي في التطبيقات الطبية؟",
+                options: [
+                    "تبريد العينات",
+                    "توفير بيئة تسخين مستقرة",
+                    "تعقيم المعدات",
+                    "خلط المواد الكيميائية"
+                ],
+                correct: 1
+            },
+            {
+                question: "ما هو نطاق درجة الحرارة النموذجي للحمّام المائي؟",
+                options: [
+                    "0°C إلى 50°C",
+                    "30°C إلى 100°C",
+                    "50°C إلى 150°C",
+                    "100°C إلى 200°C"
+                ],
+                correct: 1
+            },
+            {
+                question: "ما هو السائل الذي يستخدم بشكل أساسي في الحمّام المائي؟",
+                options: [
+                    "الزيت",
+                    "الكحول",
+                    "الماء",
+                    "الزئبق"
+                ],
+                correct: 2
+            },
+            {
+                question: "ما هو المكون الذي يتحكم في درجة الحرارة في الحمّام المائي؟",
+                options: [
+                    "مقياس الحرارة (الترمومتر)",
+                    "السخان",
+                    "المنظم الحراري (الترموستات)",
+                    "المؤقت (التايمر)"
+                ],
+                correct: 2
+            },
+            {
+                question: "ما هو التطبيق الشائع للحمّام المائي؟",
+                options: [
+                    "طرد العينات مركزيًا (Centrifuging samples)",
+                    "تسخين العينات بلطف",
+                    "خلط المحاليل",
+                    "قياس الأس الهيدروجيني (pH)"
+                ],
+                correct: 1
+            },
+            {
+                question: "ما الذي يجب إضافته إلى الحمّام المائي لمنع نمو الميكروبات؟",
+                options: [
+                    "الكحول",
+                    "المنظفات",
+                    "عامل مضاد للفطريات",
+                    "الملح"
+                ],
+                correct: 2
+            },
+            {
+                question: "أي جزء من الحمّام المائي يمنع ارتفاع درجة الحرارة؟",
+                options: [
+                    "المنصهر (الفيوز)",
+                    "لوحة التحكم",
+                    "المنظم الحراري (الترموستات)",
+                    "مستشعر مستوى الماء"
+                ],
+                correct: 2
+            },
+            {
+                question: "ماذا يحدث إذا كان مستوى الماء في الحمّام منخفضًا جدًا؟",
+                options: [
+                    "تزداد درجة الحرارة",
+                    "قد يتضرر السخان",
+                    "يتوقف المنظم الحراري عن العمل",
+                    "يتبخر الماء"
+                ],
+                correct: 1
+            },
+            {
+                question: "ما هي وظيفة المؤقت (Timer) في الحمّام المائي؟",
+                options: [
+                    "تنظيم تدفق الماء",
+                    "تحديد مدة التسخين",
+                    "قياس درجة الحرارة",
+                    "خلط العينات"
+                ],
+                correct: 1
+            },
+            {
+                question: "ما هو نوع الماء الموصى باستخدامه في الحمّام المائي؟",
+                options: [
+                    "ماء الصنبور",
+                    "الماء المقطر",
+                    "الماء المالح",
+                    "المياه المعدنية"
+                ],
+                correct: 1
+            },
+            {
+                question: "ما هي الميزة الرئيسية لاستخدام الحمّام المائي بدلاً من التسخين المباشر؟",
+                options: [
+                    "يسخن بشكل أسرع",
+                    "يوفر تسخينًا موحدًا (متجانسًا)",
+                    "يستهلك طاقة أقل",
+                    "أسهل في الصيانة"
+                ],
+                correct: 1
+            },
+            {
+                question: "كيف يتم ضمان استقرار درجة الحرارة في الحمّام المائي؟",
+                options: [
+                    "باستخدام سخان عالي الطاقة",
+                    "بالحفاظ على مستوى ثابت للماء",
+                    "باستخدام حجرة معزولة",
+                    "عن طريق معايرة المنظم الحراري بانتظام"
+                ],
+                correct: 2
+            },
+            {
+                question: "ما هي الميزة التي تميز الحمّام المائي الاهتزازي (shaking water bath) عن الحمّام المائي العادي؟",
+                options: [
+                    "القدرة على الحفاظ على درجة حرارة أعلى",
+                    "القدرة على تدوير الماء",
+                    "القدرة على تحريك العينات (رجّها)",
+                    "القدرة على قياس الأس الهيدروجيني (pH)"
+                ],
+                correct: 2
+            },
+            {
+                question: "لماذا يُفضل الماء المقطر في الحمّام المائي؟",
+                options: [
+                    "لديه نقطة غليان أعلى",
+                    "يقلل من تكون القشور/الترسبات",
+                    "يسخن أسرع من ماء الصنبور",
+                    "يبرد العينات بفعالية"
+                ],
+                correct: 1
+            },
+            {
+                question: "ما هي ميزة الأمان المدرجة في الحمّامات المائية الحديثة؟",
+                options: [
+                    "الإيقاف التلقائي في حالة ارتفاع درجة الحرارة",
+                    "مقياس الضغط العالي",
+                    "مستشعر الأس الهيدروجيني (pH)",
+                    "جهاز مراقبة التوصيل الكهربائي"
+                ],
+                correct: 0
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedOption = null;
+        let lifelinesUsed = {
+            callFriend: false,
+            askAudience: false,
+            fiftyFifty: false,
+            changeQuestion: false
+        };
+
+        function startQuiz() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('quiz-container').style.display = 'block';
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const question = questions[currentQuestion];
+            document.getElementById('question-counter').textContent = `السؤال ${currentQuestion + 1} من ${questions.length}`;
+            document.getElementById('question').textContent = question.question;
+            
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'option';
+                optionElement.textContent = option;
+                optionElement.dataset.index = index;
+                optionElement.onclick = () => selectOption(index);
+                optionsContainer.appendChild(optionElement);
+            });
+            
+            document.getElementById('next-btn').disabled = true;
+            selectedOption = null;
+            
+            // إعادة تمكين المساعدات إذا لم تستخدم
+            updateLifelines();
+        }
+
+        function selectOption(index) {
+            if (selectedOption !== null) return;
+            
+            selectedOption = index;
+            const options = document.querySelectorAll('.option');
+            options.forEach(option => option.classList.remove('selected'));
+            options[index].classList.add('selected');
+            
+            document.getElementById('next-btn').disabled = false;
+        }
+
+        function nextQuestion() {
+            // التحقق من الإجابة
+            const question = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            
+            if (selectedOption === question.correct) {
+                options[selectedOption].classList.add('correct');
+                score++;
+            } else {
+                options[selectedOption].classList.add('incorrect');
+                options[question.correct].classList.add('correct');
+            }
+            
+            // الانتقال للسؤال التالي بعد تأخير
+            setTimeout(() => {
+                currentQuestion++;
+                
+                if (currentQuestion < questions.length) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        function useLifeline(type) {
+            if (lifelinesUsed[type]) return;
+            
+            const question = questions[currentQuestion];
+            
+            switch(type) {
+                case 'callFriend':
+                    // اتصال بصديق - إظهار الإجابة الأكثر توقعاً
+                    alert(`صديقك يعتقد أن الإجابة الصحيحة هي: ${question.options[question.correct]}`);
+                    lifelinesUsed.callFriend = true;
+                    document.getElementById('call-friend').disabled = true;
+                    break;
+                    
+                case 'askAudience':
+                    // سؤال الجمهور - إظهار نتائج افتراضية
+                    const percentages = [10, 20, 50, 20];
+                    percentages[question.correct] = 70;
+                    
+                    let audienceResult = "نتيجة تصويت الجمهور:\n";
+                    question.options.forEach((option, index) => {
+                        audienceResult += `${option}: ${percentages[index]}%\n`;
+                    });
+                    
+                    alert(audienceResult);
+                    lifelinesUsed.askAudience = true;
+                    document.getElementById('ask-audience').disabled = true;
+                    break;
+                    
+                case 'fiftyFifty':
+                    // 50/50 - حذف إجابتين خاطئتين
+                    const options = document.querySelectorAll('.option');
+                    let wrongOptions = [];
+                    
+                    question.options.forEach((option, index) => {
+                        if (index !== question.correct) {
+                            wrongOptions.push(index);
+                        }
+                    });
+                    
+                    // حذف إجابتين عشوائياً من الإجابات الخاطئة
+                    const removedOptions = [];
+                    while (removedOptions.length < 2 && wrongOptions.length > 0) {
+                        const randomIndex = Math.floor(Math.random() * wrongOptions.length);
+                        removedOptions.push(wrongOptions[randomIndex]);
+                        wrongOptions.splice(randomIndex, 1);
+                    }
+                    
+                    removedOptions.forEach(index => {
+                        options[index].style.display = 'none';
+                    });
+                    
+                    lifelinesUsed.fiftyFifty = true;
+                    document.getElementById('fifty-fifty').disabled = true;
+                    break;
+                    
+                case 'changeQuestion':
+                    // تغيير السؤال
+                    if (currentQuestion < questions.length - 1) {
+                        currentQuestion++;
+                        showQuestion();
+                    } else {
+                        alert("لا يمكن تغيير السؤال الأخير");
+                        return;
+                    }
+                    
+                    lifelinesUsed.changeQuestion = true;
+                    document.getElementById('change-question').disabled = true;
+                    break;
+            }
+        }
+
+        function updateLifelines() {
+            // تحديث حالة المساعدات
+            document.getElementById('call-friend').disabled = lifelinesUsed.callFriend;
+            document.getElementById('ask-audience').disabled = lifelinesUsed.askAudience;
+            document.getElementById('fifty-fifty').disabled = lifelinesUsed.fiftyFifty;
+            document.getElementById('change-question').disabled = lifelinesUsed.changeQuestion;
+        }
+
+        function showResults() {
+            document.getElementById('quiz-container').style.display = 'none';
+            document.getElementById('results').style.display = 'block';
+            
+            document.getElementById('score').textContent = `${score}/${questions.length}`;
+            
+            let message = "";
+            if (score >= 13) {
+                message = "ممتاز! لديك معرفة ممتازة بجهاز الحمام المائي";
+            } else if (score >= 10) {
+                message = "جيد جداً! لديك معرفة جيدة بجهاز الحمام المائي";
+            } else if (score >= 7) {
+                message = "مقبول! تحتاج إلى مراجعة بعض المعلومات";
+            } else {
+                message = "ضعيف! ننصحك بمراجعة الشرح النظري للجهاز";
+            }
+            
+            document.getElementById('result-message').textContent = message;
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            selectedOption = null;
+            lifelinesUsed = {
+                callFriend: false,
+                askAudience: false,
+                fiftyFifty: false,
+                changeQuestion: false
+            };
+            
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'block';
+        }
+
+        function goBack() {
+            window.location.href = 'index.html';
+        }
+
+        // تهيئة safe areas
+        function initializeSafeAreas() {
+            document.documentElement.style.setProperty('--safe-top', '0px');
+            document.documentElement.style.setProperty('--safe-bottom', '0px');
+            
+            if (CSS.supports('padding-top: env(safe-area-inset-top)')) {
+                document.documentElement.style.setProperty('--safe-top', 'env(safe-area-inset-top)');
+                document.documentElement.style.setProperty('--safe-bottom', 'env(safe-area-inset-bottom)');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSafeAreas();
+        });
+
+        // منع التمرير التلقائي
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                window.scrollTo(0, 0);
+            }, 0);
+        });
+    </script>
+</body>
+</html>

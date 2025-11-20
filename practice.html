@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>الورشة التفاعلية - MedBuild3D</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        /* نفس الستايل السابق... */
+    </style>
+</head>
+<body>
+    <!-- نفس الهيكل السابق... -->
+    
+    <script>
+        // المتغيرات الأساسية
+        let scene, camera, renderer, controls;
+        let model, modelParts = [];
+        let isRotating = false;
+        let isDisassembled = false;
+        let selectedPart = null;
+        let isMoveMode = false;
+        let raycaster, mouse;
+        
+        // إعدادات النموذج
+      const modelSettings = {
+    scale: 0.5, // جرب 0.1, 0.5, 1.0, 2.0 حسب حجم النموذج
+    position: { x: 0, y: 0, z: 0 }
+};
+
+        function init() {
+            showLoadingIndicator();
+            
+            // إنشاء المشهد
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+            
+            // إنشاء الكاميرا
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 5);
+            
+            // إنشاء العارض
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true,
+                alpha: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, 400);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('model-viewer').appendChild(renderer.domElement);
+            
+            // إعداد Raycaster للكشف عن النقر
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            
+            // إضافة التحكم بالمشهد
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.25;
+            controls.minDistance = 1;
+            controls.maxDistance = 20;
+            controls.enablePan = false;
+            
+            // إضافة الإضاءة
+            setupLighting();
+            
+            // تحميل النموذج
+            loadRealModel();
+            
+            // إعداد أحداث اللمس والنقر
+            setupEventListeners();
+            
+            // بدء التصيير
+            animate();
+        }
+
+        function setupLighting() {
+            // إضاءة محيطة
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            // إضاءة اتجاهية
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+            
+            // إضاءة إضافية
+            const pointLight = new THREE.PointLight(0xffffff, 0.5);
+            pointLight.position.set(-5, 5, 5);
+            scene.add(pointLight);
+        }
+
+        function loadRealModel() {
+            const loader = new THREE.OBJLoader();
+            
+            console.log('بدء تحميل النموذج...');
+            
+            loader.load(
+                'assets/models/water-bath.obj',
+                function(object) {
+                    console.log('✅ تم تحميل النموذج بنجاح');
+                    processRealModel(object);
+                    hideLoadingIndicator();
+                },
+                function(progress) {
+                    // أثناء التحميل
+                    if (progress.lengthComputable) {
+                        const percent = (progress.loaded / progress.total * 100);
+                        console.log('جاري تحميل النموذج: ' + percent.toFixed(0) + '%');
+                    }
+                },
+                function(error) {
+                    console.error('❌ خطأ في تحميل النموذج:', error);
+                    alert('⚠️ لم يتم العثور على ملف النموذج. جاري تحميل النموذج الافتراضي...');
+                    createFallbackModel();
+                    hideLoadingIndicator();
+                }
+            );
+        }
+
+        function processRealModel(object) {
+            // تنظيف المشهد
+            clearScene();
+            
+            // إعداد النموذج المحمل
+            model = object;
+            model.scale.set(modelSettings.scale, modelSettings.scale, modelSettings.scale);
+            model.position.set(
+                modelSettings.position.x,
+                modelSettings.position.y,
+                modelSettings.position.z
+            );
+            
+            // إضافة مواد افتراضية
+            addDefaultMaterials(object);
+            
+            // فرز وتنظيم أجزاء النموذج
+            organizeModelParts(object);
+            
+            // إضافة النموذج إلى المشهد
+            scene.add(object);
+            
+            // ضبط الكاميرا تلقائياً
+            autoCameraSetup(object);
+            
+            // إنشاء واجهة الأجزاء
+            createPartsInterface();
+            
+            console.log('🎯 النموذج جاهز للاستخدام');
+        }
+
+        function addDefaultMaterials(object) {
+            const colors = [
+                0x1e88e5, // أزرق - القاعدة
+                0x4fc3f7, // أزرق فاتح - الخزان
+                0x90a4ae, // رمادي - الغطاء
+                0x37474f, // رمادي غامق - لوحة التحكم
+                0xff9800, // برتقالي - المقابض
+                0x43a047, // أخضر - الشاشة
+                0xf44336, // أحمر - أجزاء إضافية
+                0x9c27b0  // بنفسجي - أجزاء إضافية
+            ];
+            
+            let colorIndex = 0;
+            let partCount = 0;
+            
+            object.traverse(function(child) {
+                if (child instanceof THREE.Mesh) {
+                    partCount++;
+                    
+                    // إنشاء مادة افتراضية مع لون عشوائي
+                    const material = new THREE.MeshPhongMaterial({ 
+                        color: colors[colorIndex % colors.length],
+                        shininess: 30,
+                        transparent: false,
+                        opacity: 1
+                    });
+                    
+                    child.material = material;
+                    colorIndex++;
+                    
+                    // جعل النموذج قابل للنقر
+                    child.userData = {
+                        isInteractive: true,
+                        partId: 'part_' + partCount,
+                        originalPosition: child.position.clone()
+                    };
+                }
+            });
+            
+            console.log(`🎨 تم إضافة مواد افتراضية لـ ${partCount} جزء`);
+        }
+
+        function organizeModelParts(object) {
+            modelParts = [];
+            let partIndex = 1;
+            
+            object.traverse(function(child) {
+                if (child instanceof THREE.Mesh && child.userData.isInteractive) {
+                    const partName = getDefaultPartName(partIndex);
+                    
+                    modelParts.push({
+                        mesh: child,
+                        partId: 'part_' + partIndex,
+                        partName: partName,
+                        originalPosition: child.position.clone(),
+                        isSelected: false
+                    });
+                    
+                    partIndex++;
+                }
+            });
+            
+            console.log(`🔧 تم تنظيم ${modelParts.length} جزء للتحكم`);
+        }
+
+        function getDefaultPartName(index) {
+            const names = [
+                "القاعدة", "الخزان", "الغطاء", "لوحة التحكم", 
+                "المقبض", "الشاشة", "السخان", "المنظم الحراري",
+                "الوعاء", "الموصلات", "الأسلاك", "الفتحات"
+            ];
+            
+            return names[index - 1] || `الجزء ${index}`;
+        }
+
+        function createPartsInterface() {
+            const partsGrid = document.getElementById('parts-grid');
+            if (!partsGrid) return;
+            
+            partsGrid.innerHTML = '';
+            
+            modelParts.forEach(part => {
+                const button = document.createElement('button');
+                button.className = 'part-btn';
+                button.textContent = part.partName;
+                button.dataset.partId = part.partId;
+                
+                button.addEventListener('click', () => {
+                    selectPart(part.partId);
+                });
+                
+                partsGrid.appendChild(button);
+            });
+        }
+
+        function autoCameraSetup(object) {
+            const box = new THREE.Box3().setFromObject(object);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = camera.fov * (Math.PI / 180);
+            let cameraZ = Math.abs(maxDim / Math.tan(fov / 2));
+            
+            cameraZ *= 1.5; // مسافة إضافية
+            
+            camera.position.set(0, 0, cameraZ);
+            controls.target.set(center.x, center.y, center.z);
+            controls.update();
+            
+            console.log(`📐 تم ضبط الكاميرا - الحجم: ${maxDim.toFixed(2)}`);
+        }
+
+        // باقي الدوال تبقى كما هي...
+        function setupEventListeners() {
+            const viewer = document.getElementById('model-viewer');
+            
+            viewer.addEventListener('click', onMouseClick, false);
+            viewer.addEventListener('touchstart', onTouchStart, false);
+            viewer.addEventListener('mousemove', onMouseMove, false);
+            viewer.addEventListener('touchmove', onTouchMove, false);
+            viewer.addEventListener('mouseup', onMouseUp, false);
+            viewer.addEventListener('touchend', onTouchEnd, false);
+        }
+
+        function onMouseClick(event) {
+            // ... نفس الكود السابق
+        }
+
+        function onTouchStart(event) {
+            // ... نفس الكود السابق
+        }
+
+        function selectPart(partId) {
+            // ... نفس الكود السابق
+        }
+
+        function createFallbackModel() {
+            console.log('🔄 إنشاء نموذج افتراضي...');
+            clearScene();
+            
+            // إنشاء نموذج مبسط لحمام الماء
+            const baseGeometry = new THREE.BoxGeometry(3, 0.2, 2);
+            const baseMaterial = new THREE.MeshPhongMaterial({ color: 0x1e88e5 });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.y = -1;
+            scene.add(base);
+            modelParts.push({
+                mesh: base,
+                partId: 'base',
+                partName: 'القاعدة',
+                originalPosition: base.position.clone(),
+                isSelected: false
+            });
+
+            const tankGeometry = new THREE.BoxGeometry(2.8, 1.5, 1.8);
+            const tankMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x4fc3f7,
+                transparent: true,
+                opacity: 0.7
+            });
+            const tank = new THREE.Mesh(tankGeometry, tankMaterial);
+            tank.position.y = 0.25;
+            scene.add(tank);
+            modelParts.push({
+                mesh: tank,
+                partId: 'tank',
+                partName: 'الخزان',
+                originalPosition: tank.position.clone(),
+                isSelected: false
+            });
+
+            const lidGeometry = new THREE.BoxGeometry(2.9, 0.1, 1.9);
+            const lidMaterial = new THREE.MeshPhongMaterial({ color: 0x90a4ae });
+            const lid = new THREE.Mesh(lidGeometry, lidMaterial);
+            lid.position.y = 1.1;
+            scene.add(lid);
+            modelParts.push({
+                mesh: lid,
+                partId: 'lid',
+                partName: 'الغطاء',
+                originalPosition: lid.position.clone(),
+                isSelected: false
+            });
+
+            createPartsInterface();
+            console.log('✅ النموذج الافتراضي جاهز');
+        }
+
+        function clearScene() {
+            while(scene.children.length > 0){ 
+                scene.remove(scene.children[0]); 
+            }
+            modelParts = [];
+            setupLighting();
+        }
+
+        function showLoadingIndicator() {
+            document.getElementById('loading-indicator').style.display = 'block';
+        }
+
+        function hideLoadingIndicator() {
+            document.getElementById('loading-indicator').style.display = 'none';
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // دوال التحكم تبقى كما هي...
+        function toggleRotateMode() {
+            isMoveMode = false;
+            controls.enabled = true;
+            updateControlButtons();
+        }
+
+        function toggleMoveMode() {
+            isMoveMode = true;
+            controls.enabled = false;
+            updateControlButtons();
+        }
+
+        function updateControlButtons() {
+            document.getElementById('rotate-btn').classList.toggle('active', !isMoveMode);
+            document.getElementById('move-btn').classList.toggle('active', isMoveMode);
+        }
+
+        function disassembleAll() {
+            modelParts.forEach((part, index) => {
+                const angle = (index / modelParts.length) * Math.PI * 2;
+                const radius = 3;
+                part.mesh.position.x = Math.cos(angle) * radius;
+                part.mesh.position.z = Math.sin(angle) * radius;
+                part.mesh.position.y = 0.5 + (index * 0.2);
+            });
+            isDisassembled = true;
+        }
+
+        function resetAll() {
+            modelParts.forEach(part => {
+                part.mesh.position.copy(part.originalPosition);
+            });
+            isDisassembled = false;
+            selectedPart = null;
+            updateSelectionInfo();
+            controls.reset();
+        }
+
+        function goBack() {
+            window.location.href = 'index.html';
+        }
+
+        // إعادة ضبط الحجم عند تغيير اتجاه الشاشة
+        window.addEventListener('resize', function() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, 400);
+        });
+
+        // تهيئة safe areas
+        function initializeSafeAreas() {
+            document.documentElement.style.setProperty('--safe-top', '0px');
+            document.documentElement.style.setProperty('--safe-bottom', '0px');
+            
+            if (CSS.supports('padding-top: env(safe-area-inset-top)')) {
+                document.documentElement.style.setProperty('--safe-top', 'env(safe-area-inset-top)');
+                document.documentElement.style.setProperty('--safe-bottom', 'env(safe-area-inset-bottom)');
+            }
+        }
+
+        // تشغيل عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSafeAreas();
+            init();
+        });
+    </script>
+</body>
+</html>
