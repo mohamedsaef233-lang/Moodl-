@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MedBuild3D</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --secondary: #34a853;
+            --accent: #4285f4;
+            --medical-blue: #1e88e5;
+            --medical-green: #43a047;
+            --medical-teal: #00acc1;
+            --dark: #2c387e;
+            --light: #f8fdff;
+            --card-1: linear-gradient(135deg, #1e88e5 0%, #0d47a1 100%);
+            --card-2: linear-gradient(135deg, #43a047 0%, #1b5e20 100%);
+            --card-3: linear-gradient(135deg, #00acc1 0%, #006064 100%);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            --radius: 20px;
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+        }
+        
+        html {
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            height: -webkit-fill-available;
+            background: white;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, var(--medical-blue), var(--medical-teal));
+            padding: 25px 20px;
+            padding-top: calc(25px + var(--safe-top));
+            text-align: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .settings-btn {
+            position: absolute;
+            top: calc(25px + var(--safe-top));
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            font-size: 1.2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .settings-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0.95);
+        }
+        
+        .logo {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .logo i {
+            font-size: 2.2rem;
+            color: white;
+        }
+        
+        .app-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 6px;
+            letter-spacing: -1px;
+        }
+        
+        .developer-name {
+            font-size: 1rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 12px;
+            padding: 6px 14px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            display: inline-block;
+            backdrop-filter: blur(10px);
+        }
+        
+        .app-subtitle {
+            font-size: 1rem;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.9);
+            opacity: 0.9;
+        }
+        
+        /* Main Content */
+        .main-content {
+            padding: 25px 20px;
+            background: var(--light);
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: calc(25px + var(--safe-bottom));
+        }
+        
+        .features-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .feature-card {
+            border-radius: 18px;
+            padding: 25px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            user-select: none;
+            min-height: 100px;
+        }
+        
+        .feature-card:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .feature-card.theory {
+            background: var(--card-1);
+        }
+        
+        .feature-card.practice {
+            background: var(--card-2);
+        }
+        
+        .feature-card.tests {
+            background: var(--card-3);
+        }
+        
+        .feature-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            flex-shrink: 0;
+        }
+        
+        .feature-content {
+            flex: 1;
+        }
+        
+        .feature-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        
+        .feature-description {
+            font-size: 0.85rem;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+        
+        .feature-arrow {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            flex-shrink: 0;
+        }
+        
+        /* Footer */
+        .app-footer {
+            background: linear-gradient(135deg, #2c387e, #1a237e);
+            padding: 18px 20px;
+            text-align: center;
+            color: white;
+            font-weight: 500;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            padding-bottom: calc(18px + var(--safe-bottom));
+        }
+        
+        .copyright {
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        
+        .year {
+            font-weight: 400;
+            opacity: 0.9;
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: white;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Responsive */
+        @media (max-width: 380px) {
+            .app-header {
+                padding: 20px 15px;
+                padding-top: calc(20px + var(--safe-top));
+            }
+            
+            .app-title {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                padding: 20px 15px;
+            }
+            
+            .feature-card {
+                padding: 20px;
+                min-height: 90px;
+            }
+            
+            .feature-icon {
+                width: 50px;
+                height: 50px;
+                font-size: 1.4rem;
+            }
+            
+            .feature-title {
+                font-size: 1.2rem;
+            }
+        }
+        
+        /* Prevent zoom on input */
+        @media screen and (max-width: 768px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <button class="settings-btn" onclick="navigateTo('settings')">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            
+            <div class="logo">
+                <i class="fas fa-stethoscope"></i>
+            </div>
+            <h1 class="app-title">MedBuild3D</h1>
+            <div class="developer-name">Saad Zaki Ibrahim</div>
+            <p class="app-subtitle">تفكيك الأجهزة الطبية</p>
+        </header>
+        
+        <main class="main-content">
+            <div class="features-grid">
+                <div class="feature-card theory" onclick="navigateTo('theory')">
+                    <div class="feature-icon">
+                        <i class="fas fa-book-medical"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h2 class="feature-title">النظري</h2>
+                        <p class="feature-description">شروحات الأجهزة الطبية</p>
+                    </div>
+                    <div class="feature-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+                </div>
+                
+                <div class="feature-card practice" onclick="navigateTo('practice')">
+                    <div class="feature-icon">
+                        <i class="fas fa-tools"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h2 class="feature-title">العملي</h2>
+                        <p class="feature-description">تدريب تفكيك وتجميع</p>
+                    </div>
+                    <div class="feature-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+                </div>
+                
+                <div class="feature-card tests" onclick="navigateTo('tests')">
+                    <div class="feature-icon">
+                        <i class="fas fa-star-of-life"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h2 class="feature-title">الاختبارات</h2>
+                        <p class="feature-description">أسئلة وتقييم المستوى</p>
+                    </div>
+                    <div class="feature-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <div class="copyright">جميع الحقوق محفوظة لدى MedBuild3D</div>
+            <div class="year">© 2026</div>
+        </footer>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+        <div>جاري التحميل...</div>
+    </div>
+
+    <script>
+        // منع التكبير بالنقر المزدوج
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // منع قائمة السياق
+        document.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+        });
+
+        function navigateTo(section) {
+            // تأثير النقر
+            if (event && event.currentTarget) {
+                event.currentTarget.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    event.currentTarget.style.transform = '';
+                }, 150);
+            }
+            
+            // إظهار شاشة التحميل
+            document.getElementById('loading').style.display = 'flex';
+            
+            // الانتقال إلى الصفحة المطلوبة
+            setTimeout(() => {
+                if (section === 'theory') {
+                    window.location.href = 'theory.html';
+                } else if (section === 'practice') {
+                    window.location.href = 'practice.html';
+                } else if (section === 'tests') {
+                    window.location.href = 'tests.html';
+                } else if (section === 'settings') {
+                    window.location.href = 'settings.html';
+                }
+            }, 300);
+        }
+
+        // تهيئة safe areas للشاشات المختلفة
+        function initializeSafeAreas() {
+            document.documentElement.style.setProperty('--safe-top', '0px');
+            document.documentElement.style.setProperty('--safe-bottom', '0px');
+            
+            // للشاشات التي تدعم safe-area-inset
+            if (CSS.supports('padding-top: env(safe-area-inset-top)')) {
+                document.documentElement.style.setProperty('--safe-top', 'env(safe-area-inset-top)');
+                document.documentElement.style.setProperty('--safe-bottom', 'env(safe-area-inset-bottom)');
+            }
+        }
+
+        // تشغيل عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSafeAreas();
+            
+            // إخفاء شاشة التحميل إذا كانت ظاهرة
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+            }, 500);
+        });
+
+        // منع التمرير التلقائي عند التحميل
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                window.scrollTo(0, 0);
+            }, 0);
+        });
+    </script>
+</body>
+</html>
